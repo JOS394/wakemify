@@ -4,49 +4,58 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    runs-on: macos-latest
+  release:
+    name: Build & Release macOS App
+    runs-on: macos-14
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.23'
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
-
-      - name: Install create-dmg
+      - name: Install Packaging Tools
         run: brew install create-dmg
 
-      - name: Build application
-        run: wails build -clean -platform darwin/universal
+      - name: Build Native Swift Application
+        run: |
+          cd macOS
+          chmod +x build_app.sh
+          ./build_app.sh
 
-      - name: Package DMG
+      - name: Perform Code Signing
+        run: |
+          codesign --force --deep --sign - macOS/build/Wakemify.app
+
+      - name: Create ZIP Package
+        run: |
+          cd macOS/build
+          zip -r "../../Wakemify-${{ github.ref_name }}.zip" Wakemify.app
+
+      - name: Create DMG Installer
         run: |
           create-dmg \
             --volname "Wakemify Installer" \
             --window-pos 200 120 \
             --window-size 600 400 \
             --icon-size 100 \
-            --icon "wakemify.app" 150 190 \
-            --hide-extension "wakemify.app" \
+            --icon "Wakemify.app" 150 190 \
+            --hide-extension "Wakemify.app" \
             --app-drop-link 450 190 \
-            "Wakemify-Installer.dmg" \
-            "build/bin/wakemify.app"
+            "Wakemify-${{ github.ref_name }}.dmg" \
+            "macOS/build/Wakemify.app"
 
-      - name: Upload Release
+      - name: Upload GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: Wakemify-Installer.dmg
+          files: |
+            Wakemify-*.dmg
+            Wakemify-*.zip
           generate_release_notes: true
