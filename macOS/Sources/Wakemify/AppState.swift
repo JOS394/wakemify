@@ -10,16 +10,18 @@ public final class AppState: ObservableObject {
 
     private var cancellables = Set<AnyCancellable>()
 
-    public init(powerManager: PowerManager = PowerManager(), launchManager: LaunchAtLoginManager = LaunchAtLoginManager()) {
-        self.powerManager = powerManager
-        self.launchManager = launchManager
+    public init(powerManager: PowerManager? = nil, launchManager: LaunchAtLoginManager? = nil) {
+        let pm = powerManager ?? PowerManager()
+        let lm = launchManager ?? LaunchAtLoginManager()
+        self.powerManager = pm
+        self.launchManager = lm
 
         // Forward objectWillChange from child managers to AppState
-        powerManager.objectWillChange
+        pm.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
-        launchManager.objectWillChange
+        lm.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
     }
