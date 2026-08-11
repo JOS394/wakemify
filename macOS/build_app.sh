@@ -18,4 +18,8 @@ echo "📦 Packaging Wakemify.app..."
 cp ".build/release/Wakemify" "$MACOS_DIR/Wakemify"
 cp "Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
 
+if [ -f "Resources/AppIcon.icns" ]; then
+    cp "Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
+fi
+
 echo "✅ Wakemify.app bundle built successfully at: $SCRIPT_DIR/$APP_DIR"
