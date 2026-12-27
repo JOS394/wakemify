@@ -29,19 +29,19 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
     }
 
     private func observeState() {
-        appState.powerManager.objectWillChange
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.updateIcon()
-                }
+        appState.powerManager.$isActive
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] isActive in
+                self?.updateIcon(isActive: isActive)
             }
             .store(in: &cancellables)
     }
 
-    private func updateIcon() {
+    private func updateIcon(isActive: Bool? = nil) {
         guard let button = statusItem.button else { return }
-        let isActive = appState.powerManager.isActive
-        let iconName = isActive ? "sun.max.fill" : "moon.fill"
+        let active = isActive ?? appState.powerManager.isActive
+        let iconName = active ? "sun.max.fill" : "moon.fill"
         
         if let image = NSImage(systemSymbolName: iconName, accessibilityDescription: "Wakemify") {
             let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
@@ -59,21 +59,29 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
         }
     }
 
-    private func showPopover(_ sender: AnyObject?) {
+    public func showPopover(_ sender: AnyObject? = nil) {
         guard let button = statusItem.button else { return }
+
+        if let popover = popover, popover.isShown {
+            NSApp.activate(ignoringOtherApps: true)
+            popover.contentViewController?.view.window?.makeKey()
+            return
+        }
 
         // LAZY LOAD: Allocate SwiftUI views ONLY when clicked
         let popover = NSPopover()
-        popover.contentSize = NSSize(width: 240, height: 300)
         popover.behavior = .transient
         popover.delegate = self
-        
+
         let contentView = ContentView().environmentObject(appState)
         let hostingController = NSHostingController(rootView: contentView)
+        hostingController.sizingOptions = .preferredContentSize
         popover.contentViewController = hostingController
-        
+
         self.popover = popover
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        NSApp.activate(ignoringOtherApps: true)
+        popover.contentViewController?.view.window?.makeKey()
     }
 
     private func closePopover(_ sender: AnyObject?) {

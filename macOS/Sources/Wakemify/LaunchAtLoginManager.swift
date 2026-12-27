@@ -20,9 +20,14 @@ public final class LaunchAtLoginManager: ObservableObject {
         }
     }
 
+    private static let legacyLaunchAgentURL = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/LaunchAgents/com.wakemify.launcher.plist")
+
     /// Toggles launch at login state.
     @discardableResult
     public func setEnabled(_ enabled: Bool) -> Bool {
+        removeLegacyLaunchAgentIfPresent()
+
         if #available(macOS 13.0, *) {
             do {
                 if enabled {
@@ -43,5 +48,12 @@ public final class LaunchAtLoginManager: ObservableObject {
             }
         }
         return false
+    }
+
+    /// Removes the legacy v1 LaunchAgent plist so SMAppService is the single source of truth.
+    private func removeLegacyLaunchAgentIfPresent() {
+        let url = Self.legacyLaunchAgentURL
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 }
