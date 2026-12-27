@@ -35,10 +35,25 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
             .dropFirst()
             .sink { [weak self] isActive in
                 guard let self else { return }
-                self.updateIcon(isActive: isActive)
+                self.updateIcon(isActive: isActive, mode: self.appState.powerManager.mode)
                 self.updateTooltip(
                     isActive: isActive,
+                    mode: self.appState.powerManager.mode,
                     remainingSeconds: isActive ? self.appState.powerManager.remainingSeconds : 0
+                )
+            }
+            .store(in: &cancellables)
+
+        appState.powerManager.$mode
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] mode in
+                guard let self else { return }
+                self.updateIcon(isActive: self.appState.powerManager.isActive, mode: mode)
+                self.updateTooltip(
+                    isActive: self.appState.powerManager.isActive,
+                    mode: mode,
+                    remainingSeconds: self.appState.powerManager.remainingSeconds
                 )
             }
             .store(in: &cancellables)
@@ -50,16 +65,25 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
                 guard let self else { return }
                 self.updateTooltip(
                     isActive: self.appState.powerManager.isActive,
+                    mode: self.appState.powerManager.mode,
                     remainingSeconds: remainingSeconds
                 )
             }
             .store(in: &cancellables)
     }
 
-    private func updateIcon(isActive: Bool? = nil) {
+    private func updateIcon(isActive: Bool? = nil, mode: SleepPreventionMode? = nil) {
         guard let button = statusItem.button else { return }
         let active = isActive ?? appState.powerManager.isActive
-        let iconName = active ? "sun.max.fill" : "moon.fill"
+        let currentMode = mode ?? appState.powerManager.mode
+        let iconName: String
+        if !active {
+            iconName = "moon.fill"
+        } else if currentMode == .systemOnly {
+            iconName = "bolt.fill"
+        } else {
+            iconName = "sun.max.fill"
+        }
         
         if let image = NSImage(systemSymbolName: iconName, accessibilityDescription: "Wakemify") {
             let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
@@ -69,17 +93,23 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
         }
     }
 
-    private func updateTooltip(isActive: Bool? = nil, remainingSeconds: Int? = nil) {
+    private func updateTooltip(
+        isActive: Bool? = nil,
+        mode: SleepPreventionMode? = nil,
+        remainingSeconds: Int? = nil
+    ) {
         guard let button = statusItem.button else { return }
         let active = isActive ?? appState.powerManager.isActive
+        let currentMode = mode ?? appState.powerManager.mode
         let remaining = remainingSeconds ?? appState.powerManager.remainingSeconds
         if !active {
             button.toolTip = "Wakemify: Inactivo (clic derecho para activar)"
         } else {
+            let modeLabel = currentMode == .systemOnly ? "Solo sistema" : "Pantalla + sistema"
             let formatted = AppState.formatDuration(seconds: remaining)
             button.toolTip = formatted.isEmpty
-                ? "Wakemify: Activo (Indefinido)"
-                : "Wakemify: Activo (\(formatted))"
+                ? "Wakemify: Activo — \(modeLabel) (Indefinido)"
+                : "Wakemify: Activo — \(modeLabel) (\(formatted))"
         }
     }
 

@@ -2,14 +2,27 @@
 set -euo pipefail
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-BIN="${1:-$SCRIPT_DIR/.build/release/Wakemify}"
+UNIVERSAL_BIN="$SCRIPT_DIR/build/Wakemify.app/Contents/MacOS/Wakemify"
+ARM64_BIN="$SCRIPT_DIR/.build/arm64-apple-macosx/release/Wakemify"
+BIN="${1:-$ARM64_BIN}"
 
 if [ ! -x "$BIN" ]; then
-    echo "Building Wakemify..."
-    (cd "$SCRIPT_DIR" && swift build -c release)
-    BIN="$SCRIPT_DIR/.build/release/Wakemify"
+    echo "Building universal Wakemify..."
+    "$SCRIPT_DIR/build_app.sh"
+    BIN="$ARM64_BIN"
 fi
 
+# 1. Unit self-tests (duration formatting, URL parsing, battery protection)
+"$BIN" --self-test
+
+# 2. Verify universal architectures in packaged app bundle
+if [ -x "$UNIVERSAL_BIN" ]; then
+    ARCHS="$(lipo -archs "$UNIVERSAL_BIN")"
+    echo "Bundle architectures: $ARCHS"
+    echo "$ARCHS" | grep -q "arm64" && echo "$ARCHS" | grep -q "x86_64"
+fi
+
+# 3. Verify live launch produces accessory policy and 0 normal/Settings windows
 swift - "$BIN" <<'SWIFT'
 import AppKit
 import CoreGraphics

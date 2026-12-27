@@ -88,6 +88,32 @@ struct MainMenuView: View {
 
             Divider()
 
+            // Modo de energía y protección de batería
+            MenuToggleButton(
+                title: "Solo sistema (apagar pantalla)",
+                isOn: appState.powerManager.mode == .systemOnly
+            ) {
+                appState.toggleSystemOnlyMode()
+            }
+
+            if appState.batteryMonitor.status.hasBattery {
+                MenuToggleButton(
+                    title: "Proteger batería (≤ \(appState.batteryMonitor.lowBatteryThreshold)%)",
+                    isOn: appState.batteryMonitor.deactivateOnLowBattery
+                ) {
+                    appState.toggleLowBatteryProtection()
+                }
+
+                MenuToggleButton(
+                    title: "Desactivar al desconectar",
+                    isOn: appState.batteryMonitor.deactivateOnUnplug
+                ) {
+                    appState.toggleUnplugProtection()
+                }
+            }
+
+            Divider()
+
             // About Wakemify
             MenuButton(
                 title: "About Wakemify",
@@ -109,7 +135,40 @@ struct MainMenuView: View {
             }
             .padding(.bottom, 6)
         }
-        .frame(width: 220)
+        .frame(width: 240)
+    }
+}
+
+struct MenuToggleButton: View {
+    let title: String
+    let isOn: Bool
+    let action: () -> Void
+
+    @State private var isHovered: Bool = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: isOn ? "checkmark.square.fill" : "square")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(isOn ? Theme.goldAccent : .secondary)
+                    .frame(width: 16)
+
+                Text(title)
+                    .font(.system(size: 12))
+                    .foregroundColor(.primary)
+
+                Spacer()
+            }
+            .padding(.vertical, 4)
+            .padding(.horizontal, 10)
+            .background(isHovered ? Theme.selectedBackground.opacity(0.4) : Color.clear)
+            .cornerRadius(4)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            isHovered = hovering
+        }
     }
 }
 
