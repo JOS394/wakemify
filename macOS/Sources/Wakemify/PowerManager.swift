@@ -7,6 +7,8 @@ import Combine
 public final class PowerManager: ObservableObject {
     @Published public private(set) var isActive: Bool = false
     @Published public private(set) var remainingSeconds: Int = 0
+    /// `nil` when inactive, `0` when active indefinitely, or timer duration in minutes.
+    @Published public private(set) var activeDurationMinutes: Int? = nil
 
     private var assertionID: IOPMAssertionID = 0
     private var timer: Timer?
@@ -40,11 +42,13 @@ public final class PowerManager: ObservableObject {
 
         if result == kIOReturnSuccess {
             isActive = true
+            activeDurationMinutes = 0
             remainingSeconds = 0
             expirationDate = nil
             return true
         } else {
             isActive = false
+            activeDurationMinutes = nil
             assertionID = 0
             return false
         }
@@ -63,6 +67,7 @@ public final class PowerManager: ObservableObject {
         }
 
         let totalSeconds = durationMinutes * 60
+        activeDurationMinutes = durationMinutes
         remainingSeconds = totalSeconds
         expirationDate = Date().addingTimeInterval(TimeInterval(totalSeconds))
 
@@ -75,6 +80,7 @@ public final class PowerManager: ObservableObject {
         stopTimer()
         releaseAssertion()
         isActive = false
+        activeDurationMinutes = nil
         remainingSeconds = 0
         expirationDate = nil
     }

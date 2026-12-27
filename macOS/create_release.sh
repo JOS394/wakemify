@@ -4,15 +4,17 @@ set -e
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 cd "$SCRIPT_DIR"
 
-echo "🚀 Packaging Wakemify Release v2.0.0..."
+VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)"
+
+echo "🚀 Packaging Wakemify Release v${VERSION}..."
 ./build_app.sh
 
 RELEASE_DIR="release"
 mkdir -p "$RELEASE_DIR"
 
 APP_PATH="build/Wakemify.app"
-ZIP_PATH="$RELEASE_DIR/Wakemify-v2.0.0-macOS.zip"
-DMG_PATH="$RELEASE_DIR/Wakemify-v2.0.0-macOS.dmg"
+ZIP_PATH="$RELEASE_DIR/Wakemify-v${VERSION}-macOS.zip"
+DMG_PATH="$RELEASE_DIR/Wakemify-v${VERSION}-macOS.dmg"
 
 echo "🔐 Performing code signing..."
 codesign --force --deep --sign - "$APP_PATH"

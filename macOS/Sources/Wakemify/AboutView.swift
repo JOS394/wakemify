@@ -4,6 +4,10 @@ struct AboutView: View {
     @EnvironmentObject private var appState: AppState
     let onBack: () -> Void
 
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.0"
+    }
+
     var body: some View {
         VStack(spacing: 12) {
             // Header
@@ -31,7 +35,7 @@ struct AboutView: View {
 
             // Body
             VStack(spacing: 10) {
-                Text("Wakemify v2.0")
+                Text("Wakemify v\(appVersion)")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundColor(.primary)
 
@@ -96,6 +100,9 @@ struct AboutView: View {
             .padding(.horizontal, 14)
         }
         .frame(width: 250, height: 360)
+        .onAppear {
+            appState.launchManager.refreshStatus()
+        }
     }
 }
 
@@ -103,6 +110,10 @@ struct AboutView: View {
 
 struct FeatureRow: View {
     let text: String
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.0"
+    }
+
     var body: some View {
         Text(text)
             .font(.system(size: 11))
@@ -117,6 +128,10 @@ struct ActionButton: View {
     let action: () -> Void
 
     @State private var isHovered: Bool = false
+
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.0"
+    }
 
     var body: some View {
         Button(action: action) {

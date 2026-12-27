@@ -26,16 +26,28 @@ public final class AppState: ObservableObject {
             .store(in: &cancellables)
     }
 
-    /// Formatted timer string MM:SS
-    public var formattedRemainingTime: String {
-        let seconds = powerManager.remainingSeconds
+    /// Formats a duration in seconds as `H:MM:SS` (when >= 1 hour) or `MM:SS`.
+    public static func formatDuration(seconds: Int) -> String {
         guard seconds > 0 else { return "" }
-        let m = seconds / 60
+        let h = seconds / 3600
+        let m = (seconds % 3600) / 60
         let s = seconds % 60
+        if h > 0 {
+            return String(format: "%d:%02d:%02d", h, m, s)
+        }
         return String(format: "%d:%02d", m, s)
     }
 
+    /// Formatted remaining time string.
+    public var formattedRemainingTime: String {
+        Self.formatDuration(seconds: powerManager.remainingSeconds)
+    }
+
     // MARK: - Actions
+
+    public func activateIndefinite() {
+        powerManager.activate()
+    }
 
     public func toggleIndefinite() {
         powerManager.toggleIndefinite()

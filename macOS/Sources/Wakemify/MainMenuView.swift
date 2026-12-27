@@ -30,18 +30,18 @@ struct MainMenuView: View {
             MenuButton(
                 title: "Activar (Indefinido)",
                 systemImage: "sun.max.fill",
-                iconColor: appState.powerManager.isActive ? Color.secondary : Theme.goldAccent,
-                isDisabled: appState.powerManager.isActive
+                iconColor: Theme.goldAccent,
+                isSelected: appState.powerManager.activeDurationMinutes == 0
             ) {
-                appState.toggleIndefinite()
+                appState.activateIndefinite()
             }
 
             // Timers
             MenuButton(
                 title: "30 minutos",
                 systemImage: "clock",
-                iconColor: appState.powerManager.isActive ? Color.secondary : Color.primary.opacity(0.8),
-                isDisabled: appState.powerManager.isActive
+                iconColor: appState.powerManager.activeDurationMinutes == 30 ? Theme.goldAccent : Color.primary.opacity(0.8),
+                isSelected: appState.powerManager.activeDurationMinutes == 30
             ) {
                 appState.activate(minutes: 30)
             }
@@ -49,8 +49,8 @@ struct MainMenuView: View {
             MenuButton(
                 title: "1 hora",
                 systemImage: "clock",
-                iconColor: appState.powerManager.isActive ? Color.secondary : Color.primary.opacity(0.8),
-                isDisabled: appState.powerManager.isActive
+                iconColor: appState.powerManager.activeDurationMinutes == 60 ? Theme.goldAccent : Color.primary.opacity(0.8),
+                isSelected: appState.powerManager.activeDurationMinutes == 60
             ) {
                 appState.activate(minutes: 60)
             }
@@ -58,8 +58,8 @@ struct MainMenuView: View {
             MenuButton(
                 title: "2 horas",
                 systemImage: "clock",
-                iconColor: appState.powerManager.isActive ? Color.secondary : Color.primary.opacity(0.8),
-                isDisabled: appState.powerManager.isActive
+                iconColor: appState.powerManager.activeDurationMinutes == 120 ? Theme.goldAccent : Color.primary.opacity(0.8),
+                isSelected: appState.powerManager.activeDurationMinutes == 120
             ) {
                 appState.activate(minutes: 120)
             }
@@ -67,8 +67,8 @@ struct MainMenuView: View {
             MenuButton(
                 title: "5 horas",
                 systemImage: "clock",
-                iconColor: appState.powerManager.isActive ? Color.secondary : Color.primary.opacity(0.8),
-                isDisabled: appState.powerManager.isActive
+                iconColor: appState.powerManager.activeDurationMinutes == 300 ? Theme.goldAccent : Color.primary.opacity(0.8),
+                isSelected: appState.powerManager.activeDurationMinutes == 300
             ) {
                 appState.activate(minutes: 300)
             }
@@ -120,6 +120,7 @@ struct MenuButton: View {
     let systemImage: String
     var iconColor: Color = .primary
     var isDisabled: Bool = false
+    var isSelected: Bool = false
     var isDanger: Bool = false
     let action: () -> Void
 
@@ -134,10 +135,16 @@ struct MenuButton: View {
                     .frame(width: 16)
 
                 Text(title)
-                    .font(.system(size: 13))
+                    .font(.system(size: 13, weight: isSelected ? .medium : .regular))
                     .foregroundColor(isDisabled ? Color.secondary.opacity(0.4) : (isDanger ? .red : .primary))
 
                 Spacer()
+
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Theme.goldAccent)
+                }
             }
             .padding(.vertical, 5)
             .padding(.horizontal, 10)

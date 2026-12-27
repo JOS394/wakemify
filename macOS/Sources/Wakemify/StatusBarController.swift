@@ -22,7 +22,8 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
             updateIcon()
-            button.action = #selector(togglePopover(_:))
+            updateTooltip()
+            button.action = #selector(handleStatusBarClick(_:))
             button.target = self
             button.sendAction(on: [.leftMouseDown, .rightMouseDown])
         }
@@ -33,7 +34,24 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
             .removeDuplicates()
             .dropFirst()
             .sink { [weak self] isActive in
-                self?.updateIcon(isActive: isActive)
+                guard let self else { return }
+                self.updateIcon(isActive: isActive)
+                self.updateTooltip(
+                    isActive: isActive,
+                    remainingSeconds: isActive ? self.appState.powerManager.remainingSeconds : 0
+                )
+            }
+            .store(in: &cancellables)
+
+        appState.powerManager.$remainingSeconds
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] remainingSeconds in
+                guard let self else { return }
+                self.updateTooltip(
+                    isActive: self.appState.powerManager.isActive,
+                    remainingSeconds: remainingSeconds
+                )
             }
             .store(in: &cancellables)
     }
@@ -51,7 +69,35 @@ public final class StatusBarController: NSObject, NSPopoverDelegate {
         }
     }
 
-    @objc private func togglePopover(_ sender: AnyObject?) {
+    private func updateTooltip(isActive: Bool? = nil, remainingSeconds: Int? = nil) {
+        guard let button = statusItem.button else { return }
+        let active = isActive ?? appState.powerManager.isActive
+        let remaining = remainingSeconds ?? appState.powerManager.remainingSeconds
+        if !active {
+            button.toolTip = "Wakemify: Inactivo (clic derecho para activar)"
+        } else {
+            let formatted = AppState.formatDuration(seconds: remaining)
+            button.toolTip = formatted.isEmpty
+                ? "Wakemify: Activo (Indefinido)"
+                : "Wakemify: Activo (\(formatted))"
+        }
+    }
+
+    @objc private func handleStatusBarClick(_ sender: AnyObject?) {
+        let event = NSApp.currentEvent
+        let isRightClick = event?.type == .rightMouseDown ||
+            (event?.type == .leftMouseDown && event?.modifierFlags.contains(.control) == true)
+
+        if isRightClick {
+            closePopover(sender)
+            appState.toggleIndefinite()
+            return
+        }
+
+        togglePopover(sender)
+    }
+
+    private func togglePopover(_ sender: AnyObject?) {
         if let popover = popover, popover.isShown {
             closePopover(sender)
         } else {
